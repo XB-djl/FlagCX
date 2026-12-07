@@ -859,19 +859,19 @@ struct CommTraits<AclshmemBackend> {
     }
     FLAGCX_DEVICE_INLINE_DECORATOR FLAGCX_ACLSHMEM_GM volatile uint32_t *
     shadowWord(flagcxDevSignal_t signalId) const {
-      // Line-padded per-context stride: blocks on different AI cores must
-      // not write one 64B line (bip3/bip4).
-      size_t idx = (size_t)_contextId *
-                       (size_t)FLAGCX_ACLSHMEM_PAD_LINE(_dc.signalCount) +
-                   (size_t)signalId;
+      // One 64B line per id: blocks sharing a context use adjacent ids, and
+      // two AI cores must not write one line (bip3/bip4).
+      size_t idx = ((size_t)_contextId * (size_t)_dc.signalCount +
+                    (size_t)signalId) *
+                   (size_t)FLAGCX_ACLSHMEM_LINE_WORDS;
       return (FLAGCX_ACLSHMEM_GM volatile uint32_t *)_dc.shadowBuffer + idx;
     }
     FLAGCX_DEVICE_INLINE_DECORATOR FLAGCX_ACLSHMEM_GM volatile uint32_t *
     counterWord(flagcxDevCounter_t counterId) const {
-      // Same line-padded stride as shadowWord.
-      size_t idx = (size_t)_contextId *
-                       (size_t)FLAGCX_ACLSHMEM_PAD_LINE(_dc.counterCount) +
-                   (size_t)counterId;
+      // Same one-line-per-id stride as shadowWord.
+      size_t idx = ((size_t)_contextId * (size_t)_dc.counterCount +
+                    (size_t)counterId) *
+                   (size_t)FLAGCX_ACLSHMEM_LINE_WORDS;
       return (FLAGCX_ACLSHMEM_GM volatile uint32_t *)_dc.counterBuffer + idx;
     }
 
